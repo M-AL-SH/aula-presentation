@@ -772,7 +772,7 @@ stage.addEventListener('touchend', e => {
   const dx = e.changedTouches[0].clientX - touchX;
   const dy = e.changedTouches[0].clientY - touchY;
   if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) {
-    const forwardSwipe = lang === 'ar' ? dx > 0 : dx < 0;
+    const forwardSwipe = dx < 0; // forward is always leftwards, matching the arrows
     step(forwardSwipe ? 1 : -1);
   }
   touchX = null;
