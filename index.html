@@ -56,9 +56,9 @@
   .reveal{opacity:0;transform:translate3d(0,12px,0);transition:opacity .6s var(--ease),transform .6s var(--ease)}
   .slide.active .reveal{opacity:1;transform:none;transition-delay:calc(var(--d,0) * 90ms + 120ms)}
 
-  .kicker{display:flex;align-items:center;gap:12px;font-family:var(--mono);font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin-bottom:22px}
-  .kicker::before{content:"";width:28px;height:1px;background:var(--accent)}
-  html[lang="ar"] .kicker{font-family:var(--sans);letter-spacing:0;text-transform:none;font-size:15px}
+  .kicker{display:flex;align-items:center;gap:14px;font-family:var(--mono);font-size:clamp(16px,1.6vw,22px);font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:var(--deep);margin-bottom:22px}
+  .kicker::before{content:"";width:44px;height:2px;background:var(--accent)}
+  html[lang="ar"] .kicker{font-family:var(--sans);letter-spacing:0;text-transform:none;font-size:clamp(18px,1.8vw,24px);font-weight:500}
   h1{font-family:var(--serif);font-weight:300;font-size:clamp(56px,11vw,128px);line-height:1;letter-spacing:-.01em}
   h2{font-family:var(--serif);font-weight:300;font-size:clamp(30px,4.6vw,58px);line-height:1.12;margin-bottom:22px;max-width:22ch}
   h3{font-family:var(--serif);font-weight:400;font-size:clamp(21px,2.2vw,26px);line-height:1.2;margin-bottom:8px}
@@ -164,6 +164,32 @@
   @media (prefers-reduced-motion:reduce){
     *,*::before,*::after{animation:none!important;transition:none!important}
     .reveal{opacity:1;transform:none}
+  }
+  /* Desktop: size everything by screen height so each slide fits without scrolling */
+  @media (min-width:721px){
+    .slide{padding-top:min(48px,4.5vh);padding-bottom:min(48px,4.5vh)}
+    h1{font-size:min(11vw,20vh)}
+    h2{font-size:clamp(26px,min(4.2vw,6.4vh),54px);margin-bottom:min(22px,3vh);max-width:34ch}
+    .grid.g3:has(> :nth-child(6)){grid-template-columns:repeat(6,minmax(0,1fr))}
+    .builder .done{margin-top:min(8px,1.2vh)}
+    h3{font-size:clamp(18px,min(2vw,3.3vh),26px);margin-bottom:6px}
+    p{font-size:clamp(14px,min(1.5vw,2.2vh),18px);line-height:1.6}
+    .lead{font-size:clamp(16px,min(1.8vw,2.9vh),24px)}
+    .kicker{margin-bottom:min(18px,2.6vh);font-size:clamp(16px,min(1.6vw,2.8vh),24px)}
+    .grid{margin-top:min(36px,4.6vh);gap:min(30px,3.8vh)}
+    .item{padding-top:min(14px,2vh)}
+    .item .idx{margin-bottom:min(8px,1.2vh)}
+    .item p{font-size:clamp(13px,min(1.3vw,2vh),16px)}
+    .figure{font-size:clamp(44px,min(8vw,14vh),104px)}
+    .step-n{font-size:min(56px,8vh)}
+    .chart{margin-top:min(26px,3.8vh);padding:min(18px,2.4vh)}
+    .bars{height:min(180px,15vh)}
+    .builder{margin-top:min(24px,3.6vh);padding:min(20px,2.8vh)}
+    .builder .topic{font-size:clamp(20px,min(2.6vw,3.8vh),30px)}
+    .builder .bar{margin-bottom:min(12px,1.8vh);padding-bottom:min(10px,1.5vh)}
+    .chips{margin-top:min(14px,2vh)}
+    .compare{margin-top:min(24px,3.6vh);gap:min(14px,2vh)}
+    .small{margin-top:min(20px,2.8vh)}
   }
   @media print{
     @page{size:297mm 167mm;margin:0}
@@ -667,7 +693,26 @@ function render(){
   $('bar').style.width = ((current + 1) / L.slides.length * 100) + '%';
   document.querySelectorAll('#indexList button').forEach((b, i) => b.classList.toggle('current', i === current));
   history.replaceState(null, '', '#' + (current + 1) + (lang === 'ar' ? '' : '') + (location.search ? '' : ''));
+  fitActive();
 }
+
+/* Desktop: if a slide is taller than the window, scale it down to fit so nothing needs scrolling */
+function fitActive(){
+  const s = stage.querySelector('.slide.active:not(.leaving)');
+  if (!s) return;
+  const inner = s.querySelector('.inner');
+  if (!inner) return;
+  inner.style.transform = '';
+  if (!matchMedia('(min-width:721px)').matches) return;
+  const cs = getComputedStyle(s);
+  const avail = s.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+  const need = inner.offsetHeight;
+  if (need > avail) {
+    inner.style.transformOrigin = 'top center';
+    inner.style.transform = 'scale(' + Math.max(0.5, avail / need).toFixed(3) + ')';
+  }
+}
+window.addEventListener('resize', fitActive);
 
 let lastDir = 1;
 function go(i){
