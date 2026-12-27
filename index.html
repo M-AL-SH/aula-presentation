@@ -43,10 +43,15 @@
   .stage{flex:1;position:relative;overflow:hidden}
   .slide{position:absolute;inset:0;display:none;flex-direction:column;padding:clamp(24px,6vh,80px) var(--pad);overflow:auto;-webkit-overflow-scrolling:touch}
   .slide.active{display:flex}
-  .slide.leaving{animation:out .32s var(--ease) forwards}
-  .slide.entering{animation:in .6s var(--ease) both}
-  @keyframes in{from{opacity:0;transform:translate3d(0,14px,0)}to{opacity:1;transform:none}}
-  @keyframes out{to{opacity:0;transform:translate3d(0,-10px,0)}}
+  .slide{--sx:1;z-index:1}
+  .slide.active{z-index:2}
+  .slide.leaving{display:flex;z-index:1;pointer-events:none;animation:outS .45s var(--ease) forwards}
+  .slide.entering{animation:inS 1s var(--ease) both}
+  @keyframes inS{from{opacity:0;transform:translate3d(calc(var(--sx) * 8vw),0,0) scale(.97);filter:blur(10px)}55%{filter:blur(0)}to{opacity:1;transform:none;filter:none}}
+  @keyframes outS{to{opacity:0;transform:translate3d(calc(var(--sx) * -6vw),0,0) scale(.98);filter:blur(8px)}}
+  .stage::after{content:"";position:absolute;top:0;inset-inline-start:-40%;width:40%;height:2px;z-index:5;pointer-events:none;background:linear-gradient(90deg,transparent,var(--accent),transparent);opacity:0}
+  .stage.sweep::after{animation:sweep .9s var(--ease)}
+  @keyframes sweep{0%{inset-inline-start:-40%;opacity:1}100%{inset-inline-start:110%;opacity:0}}
   .slide .inner{max-width:1180px;width:100%;margin:auto;padding-block:8px}
   .reveal{opacity:0;transform:translate3d(0,12px,0);transition:opacity .6s var(--ease),transform .6s var(--ease)}
   .slide.active .reveal{opacity:1;transform:none;transition-delay:calc(var(--d,0) * 90ms + 120ms)}
@@ -633,18 +638,28 @@ function clearTimers(sec){ (sec._timers || []).forEach(clearTimeout); sec._timer
 
 function render(){
   const sections = [...stage.querySelectorAll('.slide')];
+  const flip = lang === 'ar' ? -1 : 1; // Arabic reads right to left, so motion mirrors
   sections.forEach((s, i) => {
-    const was = s.classList.contains('active');
     if (i === current) {
+      clearTimeout(s._outT);
       s.classList.remove('leaving');
-      if (!was) { s.classList.add('active', 'entering'); setTimeout(() => s.classList.remove('entering'), 900); }
+      if (!s.classList.contains('active')) {
+        s.style.setProperty('--sx', lastDir * flip);
+        s.classList.add('active', 'entering');
+        clearTimeout(s._inT);
+        s._inT = setTimeout(() => s.classList.remove('entering'), 1100);
+      }
       s.querySelectorAll('.count').forEach(countUp);
       runBuilder(s);
-    } else if (was) {
+    } else if (s.classList.contains('active') && !s.classList.contains('leaving')) {
       clearTimers(s);
-      s.classList.remove('active');
+      s.classList.remove('entering');
+      s.style.setProperty('--sx', lastDir * flip);
+      s.classList.add('leaving');
+      s._outT = setTimeout(() => s.classList.remove('active', 'leaving'), 460);
     }
   });
+  stage.classList.remove('sweep'); void stage.offsetWidth; stage.classList.add('sweep');
   const L = DATA[lang];
   $('counter').textContent = (current + 1) + ' / ' + L.slides.length;
   $('prev').disabled = current === 0;
@@ -654,9 +669,12 @@ function render(){
   history.replaceState(null, '', '#' + (current + 1) + (lang === 'ar' ? '' : '') + (location.search ? '' : ''));
 }
 
+let lastDir = 1;
 function go(i){
   const n = DATA[lang].slides.length;
-  current = Math.max(0, Math.min(n - 1, i));
+  const target = Math.max(0, Math.min(n - 1, i));
+  if (target !== current) lastDir = target > current ? 1 : -1;
+  current = target;
   render();
 }
 const forward = () => go(current + 1);
