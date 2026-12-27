@@ -41,13 +41,13 @@
   .progress span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--deep));transition:width .6s var(--ease)}
 
   .stage{flex:1;position:relative;overflow:hidden}
-  .slide{position:absolute;inset:0;display:none;flex-direction:column;justify-content:center;padding:clamp(24px,6vh,80px) var(--pad);overflow:auto;-webkit-overflow-scrolling:touch}
+  .slide{position:absolute;inset:0;display:none;flex-direction:column;padding:clamp(24px,6vh,80px) var(--pad);overflow:auto;-webkit-overflow-scrolling:touch}
   .slide.active{display:flex}
   .slide.leaving{animation:out .32s var(--ease) forwards}
   .slide.entering{animation:in .6s var(--ease) both}
   @keyframes in{from{opacity:0;transform:translate3d(0,14px,0)}to{opacity:1;transform:none}}
   @keyframes out{to{opacity:0;transform:translate3d(0,-10px,0)}}
-  .slide .inner{max-width:1180px;width:100%;margin-inline:auto}
+  .slide .inner{max-width:1180px;width:100%;margin:auto;padding-block:8px}
   .reveal{opacity:0;transform:translate3d(0,12px,0);transition:opacity .6s var(--ease),transform .6s var(--ease)}
   .slide.active .reveal{opacity:1;transform:none;transition-delay:calc(var(--d,0) * 90ms + 120ms)}
 
