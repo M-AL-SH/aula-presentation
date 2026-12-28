@@ -211,6 +211,7 @@
     <span class="brand">AULA</span>
     <div class="tools">
       <button id="langBtn" aria-label="Switch language">العربية</button>
+      <button id="modeBtn" aria-label="Switch between light and dark mode"></button>
       <button id="printBtn" class="hide-sm">Save as PDF</button>
     </div>
   </header>
@@ -791,6 +792,13 @@ if (matchMedia('(pointer:fine)').matches && !matchMedia('(prefers-reduced-motion
   }, { passive: true });
 }
 
+const modeBtn = document.getElementById('modeBtn');
+const onDark = /\/dark\/?(index\.html)?$/.test(location.pathname);
+modeBtn.textContent = onDark ? 'Light mode' : 'Dark mode';
+modeBtn.addEventListener('click', () => {
+  const target = onDark ? '../' : 'dark/';
+  location.href = target + location.search + location.hash;
+});
 build();
 const startN = parseInt(location.hash.slice(1), 10);
 current = !isNaN(startN) && startN >= 1 && startN <= DATA[lang].slides.length ? startN - 1 : 0;
