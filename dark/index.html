@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#15120f">
+<title>AULA: The school platform</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=Tenor+Sans&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Arabic:wght@300;400;500&family=Amiri:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#15120f; --panel:#241f1b; --taupe:#6e5f57; --accent:#d9948a; --accent-hover:#e8aca2;
+    --deep:#ecc9c0; --text:#f3efea; --muted:#bdb5ae; --rule:rgba(195,176,165,.3);
+    --serif:'Cormorant Garamond', Georgia, serif; --sans:'Tenor Sans', Helvetica, Arial, sans-serif;
+    --mono:'IBM Plex Mono', ui-monospace, Menlo, monospace;
+    --ease:cubic-bezier(.2,.7,.1,1);
+    --pad:clamp(20px,5vw,72px);
+  }
+  html[lang="ar"]{--serif:'Amiri', 'IBM Plex Sans Arabic', serif; --sans:'IBM Plex Sans Arabic', 'Tenor Sans', sans-serif; --mono:'IBM Plex Sans Arabic', sans-serif}
+  html[lang="ar"] h1,html[lang="ar"] h2,html[lang="ar"] h3{font-weight:400;line-height:1.35}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--sans);overflow:hidden;-webkit-font-smoothing:antialiased}
+  button{font:inherit;color:inherit}
+
+  /* Subtle technical grid, clean and quiet */
+  body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.55;
+    background-image:linear-gradient(to right, rgba(195,176,165,.07) 1px, transparent 1px),linear-gradient(to bottom, rgba(195,176,165,.07) 1px, transparent 1px);
+    background-size:96px 96px;mask-image:radial-gradient(ellipse at 50% 40%, #000 30%, transparent 85%);-webkit-mask-image:radial-gradient(ellipse at 50% 40%, #000 30%, transparent 85%)}
+
+  .deck{position:fixed;inset:0;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+  .topbar{position:relative;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px var(--pad);border-bottom:1px solid var(--rule);font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);background:rgba(21,18,15,.88);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+  .topbar .brand{color:var(--text);letter-spacing:.42em}
+  .topbar .tools{display:flex;gap:6px;align-items:center}
+  .topbar button{background:none;border:0;cursor:pointer;padding:8px 6px;font-family:inherit;font-size:inherit;letter-spacing:inherit;text-transform:inherit;border-bottom:1px solid transparent;min-height:40px}
+  .topbar button:hover,.topbar button:focus-visible{border-bottom-color:var(--accent);color:var(--accent);outline:none}
+  html[lang="ar"] .topbar{text-transform:none;letter-spacing:0;font-size:14px}
+  html[lang="ar"] .topbar .brand{letter-spacing:.2em}
+
+  .progress{position:relative;z-index:2;height:2px;background:var(--panel)}
+  .progress span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--deep));transition:width .6s var(--ease)}
+
+  .stage{flex:1;position:relative;overflow:hidden}
+  .slide{position:absolute;inset:0;display:none;flex-direction:column;padding:clamp(24px,6vh,80px) var(--pad);overflow:auto;-webkit-overflow-scrolling:touch}
+  .slide.active{display:flex}
+  .slide{--sx:1;z-index:1}
+  .slide.active{z-index:2}
+  .slide.leaving{display:flex;z-index:1;pointer-events:none;animation:outS .45s var(--ease) forwards}
+  .slide.entering{animation:inS 1s var(--ease) both}
+  @keyframes inS{from{opacity:0;transform:translate3d(calc(var(--sx) * 8vw),0,0) scale(.97);filter:blur(10px)}55%{filter:blur(0)}to{opacity:1;transform:none;filter:none}}
+  @keyframes outS{to{opacity:0;transform:translate3d(calc(var(--sx) * -6vw),0,0) scale(.98);filter:blur(8px)}}
+  .stage::after{content:"";position:absolute;top:0;inset-inline-start:-40%;width:40%;height:2px;z-index:5;pointer-events:none;background:linear-gradient(90deg,transparent,var(--accent),transparent);opacity:0}
+  .stage.sweep::after{animation:sweep .9s var(--ease)}
+  @keyframes sweep{0%{inset-inline-start:-40%;opacity:1}100%{inset-inline-start:110%;opacity:0}}
+  .slide .inner{max-width:1180px;width:100%;margin:auto;padding-block:8px}
+  .reveal{opacity:0;transform:translate3d(0,12px,0);transition:opacity .6s var(--ease),transform .6s var(--ease)}
+  .slide.active .reveal{opacity:1;transform:none;transition-delay:calc(var(--d,0) * 90ms + 120ms)}
+
+  .kicker{display:flex;align-items:center;gap:14px;font-family:var(--mono);font-size:clamp(16px,1.6vw,22px);font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:var(--deep);margin-bottom:22px}
+  .kicker::before{content:"";width:44px;height:2px;background:var(--accent)}
+  html[lang="ar"] .kicker{font-family:var(--sans);letter-spacing:0;text-transform:none;font-size:clamp(18px,1.8vw,24px);font-weight:500}
+  h1{font-family:var(--serif);font-weight:300;font-size:clamp(56px,11vw,128px);line-height:1;letter-spacing:-.01em}
+  h2{font-family:var(--serif);font-weight:300;font-size:clamp(30px,4.6vw,58px);line-height:1.12;margin-bottom:22px;max-width:22ch}
+  h3{font-family:var(--serif);font-weight:400;font-size:clamp(21px,2.2vw,26px);line-height:1.2;margin-bottom:8px}
+  p{font-size:clamp(16px,1.6vw,19px);line-height:1.75;color:var(--muted);max-width:60ch}
+  .lead{font-size:clamp(18px,2vw,24px);line-height:1.6;color:var(--text);max-width:50ch}
+  .small{font-size:13px;color:var(--muted);margin-top:28px;line-height:1.6}
+
+  .grid{display:grid;gap:clamp(16px,2.6vw,36px);margin-top:clamp(22px,4vh,40px)}
+  .g2{grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+  .g3{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+  .g4{grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))}
+  .item{position:relative;border-top:1px solid var(--text);padding-top:18px}
+  .item p{font-size:clamp(15px,1.4vw,17px)}
+  .item .idx{font-family:var(--mono);font-size:12px;color:var(--accent);letter-spacing:.08em;display:block;margin-bottom:12px}
+  html[lang="ar"] .item .idx{font-family:var(--sans)}
+  .figure{font-family:var(--serif);font-weight:300;font-size:clamp(52px,8vw,104px);line-height:.95;letter-spacing:-.02em;font-variant-numeric:lining-nums tabular-nums}
+  .figure-label{font-size:14px;letter-spacing:.04em;color:var(--muted);margin-top:10px;max-width:28ch}
+  html[lang="ar"] .figure{font-family:var(--serif)}
+  .count{font-variant-numeric:tabular-nums}
+
+  /* Comparison bars (slide 2) */
+  .compare{margin-top:clamp(28px,5vh,48px);display:grid;gap:18px;max-width:720px}
+  .bar-row{display:grid;grid-template-columns:minmax(120px,190px) 1fr;gap:16px;align-items:center}
+  .bar-row .lbl{font-size:15px;color:var(--text)}
+  .track{height:34px;background:var(--panel);position:relative;overflow:hidden}
+  .fill{position:absolute;inset:0 auto 0 0;width:0;background:var(--text);transition:width 1.4s var(--ease) .3s}
+  .fill.accent{background:var(--accent)}
+  .slide.active .fill{width:var(--w)}
+  .bar-row .val{font-family:var(--mono);font-size:13px;color:var(--muted);margin-top:6px;display:block}
+  html[lang="ar"] .bar-row .val{font-family:var(--sans)}
+
+  /* Lesson builder (slide 3) */
+  .builder{margin-top:clamp(26px,4vh,40px);border:1px solid var(--taupe);background:rgba(255,255,255,.04);padding:clamp(16px,2.4vw,26px);max-width:760px;position:relative}
+  .builder .bar{display:flex;justify-content:space-between;gap:12px;font-family:var(--mono);font-size:12px;color:var(--muted);letter-spacing:.06em;padding-bottom:14px;border-bottom:1px solid var(--rule);margin-bottom:16px;flex-wrap:wrap}
+  html[lang="ar"] .builder .bar{font-family:var(--sans);letter-spacing:0;font-size:14px}
+  .builder .topic{font-family:var(--serif);font-size:clamp(22px,2.6vw,30px);min-height:1.4em}
+  .caret{display:inline-block;width:1px;height:1em;background:var(--accent);vertical-align:-.15em;margin-inline-start:3px;animation:blink 1s steps(1) infinite}
+  @keyframes blink{50%{opacity:0}}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+  .chip{border:1px solid var(--taupe);padding:8px 12px;font-size:13px;opacity:0;transform:translate3d(0,6px,0);transition:opacity .4s var(--ease),transform .4s var(--ease)}
+  .chip.on{opacity:1;transform:none}
+  .chip.accent-chip{border-color:var(--accent);color:var(--accent)}
+  .builder .done{margin-top:16px;font-family:var(--mono);font-size:12px;color:var(--accent);letter-spacing:.06em;opacity:0;transition:opacity .5s var(--ease) 1s}
+  .builder .done.on{opacity:1}
+  html[lang="ar"] .builder .done{font-family:var(--sans);letter-spacing:0;font-size:14px}
+
+  /* How it works connector (slide 4) */
+  .steps{position:relative}
+  .steps svg{display:none}
+  .steps .path{fill:none;stroke:var(--text);stroke-width:1;vector-effect:non-scaling-stroke;stroke-dasharray:var(--len,600);stroke-dashoffset:var(--len,600);transition:stroke-dashoffset 1.4s var(--ease) .4s}
+  .slide.active .steps .path{stroke-dashoffset:0}
+  .step-n{font-family:var(--serif);font-weight:300;font-size:56px;line-height:1;color:var(--accent)}
+
+  /* Analytics mock (slide 10) */
+  .chart{margin-top:clamp(26px,4vh,40px);border:1px solid var(--taupe);padding:clamp(16px,2.4vw,24px);background:rgba(255,255,255,.04);max-width:880px}
+  .chart .head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-family:var(--mono);font-size:12px;color:var(--muted);letter-spacing:.05em;margin-bottom:16px}
+  html[lang="ar"] .chart .head{font-family:var(--sans);letter-spacing:0;font-size:14px}
+  .bars{display:grid;grid-template-columns:repeat(8,1fr);gap:clamp(6px,1.2vw,14px);align-items:end;height:clamp(110px,22vh,180px)}
+  .bars i{display:block;background:var(--panel);height:0;transition:height 1s var(--ease)}
+  .bars i.hi{background:var(--accent)}
+  .slide.active .bars i{height:var(--h)}
+  .slide.active .bars i:nth-child(2){transition-delay:.05s}.slide.active .bars i:nth-child(3){transition-delay:.1s}.slide.active .bars i:nth-child(4){transition-delay:.15s}.slide.active .bars i:nth-child(5){transition-delay:.2s}.slide.active .bars i:nth-child(6){transition-delay:.25s}.slide.active .bars i:nth-child(7){transition-delay:.3s}.slide.active .bars i:nth-child(8){transition-delay:.35s}
+
+  /* Controls */
+  .controls{position:relative;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px var(--pad);border-top:1px solid var(--rule);background:rgba(21,18,15,.92)}
+  .controls button{background:none;border:1px solid var(--taupe);font-size:15px;padding:0 18px;min-height:48px;min-width:112px;cursor:pointer;transition:border-color .25s,color .25s,background .25s}
+  .controls button:hover,.controls button:focus-visible{border-color:var(--accent);color:var(--accent);outline:none}
+  .controls button:disabled{opacity:.35;cursor:default;border-color:var(--taupe);color:var(--text)}
+  .controls .arrow{display:inline-block;transition:transform .25s var(--ease)}
+  html[dir="rtl"] .controls .arrow{transform:scaleX(-1)}
+  .counter{font-family:var(--mono);font-size:13px;color:var(--muted);letter-spacing:.06em;white-space:nowrap}
+  html[lang="ar"] .counter{font-family:var(--sans)}
+
+  /* Chapter index */
+  .index{position:fixed;z-index:20;top:0;bottom:0;inset-inline-start:0;width:min(400px,92vw);background:var(--bg);border-inline-end:1px solid var(--rule);padding:clamp(20px,3vw,30px);transform:translate3d(-105%,0,0);transition:transform .45s var(--ease);overflow:auto;padding-top:calc(20px + env(safe-area-inset-top))}
+  html[dir="rtl"] .index{transform:translate3d(105%,0,0)}
+  .index.open{transform:none}
+  .index-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+  .index-head span{font-family:var(--mono);font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
+  html[lang="ar"] .index-head span{font-family:var(--sans);letter-spacing:0;text-transform:none;font-size:15px}
+  .index-head button{background:none;border:0;font-size:15px;cursor:pointer;color:var(--accent);padding:8px;min-height:44px}
+  .index ol{list-style:none}
+  .index li button{width:100%;text-align:start;background:none;border:0;border-bottom:1px solid var(--rule);padding:14px 0;font-size:16px;cursor:pointer;display:flex;gap:14px;align-items:baseline;min-height:52px}
+  .index li .n{font-family:var(--mono);color:var(--muted);min-width:28px;font-size:12px}
+  html[lang="ar"] .index li .n{font-family:var(--sans)}
+  .index li button:hover,.index li button:focus-visible,.index li button.current{color:var(--accent);outline:none}
+  .index .keys{margin-top:24px;font-family:var(--mono);font-size:12px;color:var(--muted);line-height:1.9}
+  html[lang="ar"] .index .keys{font-family:var(--sans);font-size:14px}
+  .scrim{position:fixed;inset:0;z-index:19;background:rgba(18,16,16,.28);opacity:0;pointer-events:none;transition:opacity .45s var(--ease)}
+  .scrim.open{opacity:1;pointer-events:auto}
+
+  /* Mobile */
+  @media (max-width:720px){
+    .topbar .hide-sm{display:none}
+    .bar-row{grid-template-columns:1fr;gap:8px}
+    .bars{grid-template-columns:repeat(8,1fr)}
+    .controls button{min-width:0;flex:0 0 auto;padding:0 14px;font-size:14px}
+    .counter{font-size:12px}
+    .index{width:100%;max-width:100%;border:0}
+    .slide{padding-top:20px;justify-content:flex-start}
+    .slide .inner{padding-top:8vh}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important}
+    .reveal{opacity:1;transform:none}
+  }
+  /* Desktop: size everything by screen height so each slide fits without scrolling */
+  @media (min-width:721px){
+    .slide{padding-top:min(48px,4.5vh);padding-bottom:min(48px,4.5vh)}
+    h1{font-size:min(11vw,20vh)}
+    h2{font-size:clamp(26px,min(4.2vw,6.4vh),54px);margin-bottom:min(22px,3vh);max-width:34ch}
+    .grid.g3:has(> :nth-child(6)){grid-template-columns:repeat(6,minmax(0,1fr))}
+    .builder .done{margin-top:min(8px,1.2vh)}
+    h3{font-size:clamp(18px,min(2vw,3.3vh),26px);margin-bottom:6px}
+    p{font-size:clamp(14px,min(1.5vw,2.2vh),18px);line-height:1.6}
+    .lead{font-size:clamp(16px,min(1.8vw,2.9vh),24px)}
+    .kicker{margin-bottom:min(18px,2.6vh);font-size:clamp(16px,min(1.6vw,2.8vh),24px)}
+    .grid{margin-top:min(36px,4.6vh);gap:min(30px,3.8vh)}
+    .item{padding-top:min(14px,2vh)}
+    .item .idx{margin-bottom:min(8px,1.2vh)}
+    .item p{font-size:clamp(13px,min(1.3vw,2vh),16px)}
+    .figure{font-size:clamp(44px,min(8vw,14vh),104px)}
+    .step-n{font-size:min(56px,8vh)}
+    .chart{margin-top:min(26px,3.8vh);padding:min(18px,2.4vh)}
+    .bars{height:min(180px,15vh)}
+    .builder{margin-top:min(24px,3.6vh);padding:min(20px,2.8vh)}
+    .builder .topic{font-size:clamp(20px,min(2.6vw,3.8vh),30px)}
+    .builder .bar{margin-bottom:min(12px,1.8vh);padding-bottom:min(10px,1.5vh)}
+    .chips{margin-top:min(14px,2vh)}
+    .compare{margin-top:min(24px,3.6vh);gap:min(14px,2vh)}
+    .small{margin-top:min(20px,2.8vh)}
+  }
+  @media print{
+    :root{--bg:#f7f5f1;--panel:#eeeae5;--taupe:#c3b0a5;--accent:#9d5248;--accent-hover:#8d4a41;--deep:#5a322d;--text:#121010;--muted:#5b5a57;--rule:rgba(195,176,165,.5)}
+    @page{size:297mm 167mm;margin:0}
+    html,body{overflow:visible;height:auto;background:#fff}
+    body::before{display:none}
+    .deck{position:static}
+    .topbar,.controls,.index,.scrim,.progress{display:none!important}
+    .stage{overflow:visible}
+    .slide{display:flex!important;position:relative;inset:auto;height:167mm;width:297mm;page-break-after:always;padding:18mm 22mm;animation:none}
+    .reveal,.fill,.bars i,.chip{opacity:1!important;transform:none!important;width:var(--w)!important;height:var(--h)!important}
+  }
+</style>
+</head>
+<body>
+<div class="deck">
+
+  <header class="topbar">
+    <button id="openIndex" aria-controls="index" aria-expanded="false">Index</button>
+    <span class="brand">AULA</span>
+    <div class="tools">
+      <button id="langBtn" aria-label="Switch language">العربية</button>
+      <button id="printBtn" class="hide-sm">Save as PDF</button>
+    </div>
+  </header>
+
+  <div class="progress" aria-hidden="true"><span id="bar"></span></div>
+
+  <main class="stage" id="stage"></main>
+
+  <nav class="controls" aria-label="Slide controls">
+    <button id="prev" aria-label="Previous slide"><span class="arrow">←</span></button>
+    <span class="counter" id="counter">1 / 14</span>
+    <button id="next" aria-label="Next slide"><span class="arrow">→</span></button>
+  </nav>
+</div>
+
+<aside class="index" id="index" aria-label="Slide index">
+  <div class="index-head"><span id="indexTitle">Contents</span><button id="closeIndex">Close</button></div>
+  <ol id="indexList"></ol>
+  <div class="keys" id="keys"></div>
+</aside>
+<div class="scrim" id="scrim"></div>
+
+<script>
+/* ---------- Content (English and Arabic) ---------- */
+const DATA = {
+en: {
+  dir:'ltr', fontLang:'en',
+  ui:{ index:'Contents', save:'Save as PDF', lang:'العربية', prev:'Previous', next:'Next', close:'Close',
+       keys:'← → move between slides<br>I open contents · Esc closes<br>Swipe on touch screens' },
+  slides:[
+   { nav:'Title', html:`
+     <div class="inner">
+       <div class="kicker reveal" style="--d:0">The school platform</div>
+       <h1 class="reveal" style="--d:1">AULA</h1>
+       <p class="lead reveal" style="--d:2;margin-top:26px">One platform for the whole school: lessons, teachers, students, parents and leadership, working from the same material.</p>
+     </div>` },
+   { nav:'The problem', html:`
+     <div class="inner">
+       <div class="kicker reveal" style="--d:0">The problem</div>
+       <h2 class="reveal" style="--d:1">Creating one interactive lesson from scratch takes a teacher 3–4 hours.</h2>
+       <p class="reveal" style="--d:2">Because it takes so long, most lessons never get built. The school buys a learning platform, and it stays empty.</p>
+       <div class="compare reveal" style="--d:3">
+         <div class="bar-row"><div><div class="lbl">By hand</div><span class="val">3–4 hours</span></div><div class="track"><div class="fill" style="--w:88%"></div></div></div>
+         <div class="bar-row"><div><div class="lbl">With AULA</div><span class="val">20 minutes</span></div><div class="track"><div class="fill accent" style="--w:9%"></div></div></div>
+       </div>
+       <p class="small">Figures from our own materials. The bars show the scale of the difference, not a measured timing.</p>
+     </div>` },
+   { nav:'The result', html:`
+     <div class="inner">
+       <div class="kicker reveal" style="--d:0">The result</div>
+       <h2 class="reveal" style="--d:1">With AULA, any teacher builds a full interactive lesson in twenty minutes.</h2>
+       <div class="builder reveal" style="--d:2" aria-hidden="true">
+         <div class="bar"><span>Topic</span><span id="bTime">00:00</span></div>
+         <div class="topic"><span id="typed"></span><span class="caret"></span></div>
+         <div class="chips" id="chips">
+           <span class="chip">Explanation</span><span class="chip">Images</span><span class="chip">Audio</span>
+           <span class="chip">Quiz</span><span class="chip">3D model</span><span class="chip">Live simulation</span>
+         </div>
+         <div class="done" id="bDone">Lesson built in 20 minutes</div>
+       </div>
+       <p class="reveal" style="--d:3;margin-top:26px">The same platform serves the whole school.</p>
+       <div class="grid g4 reveal" style="--d:4">
+         <div class="item"><span class="idx">01</span><h3>School</h3><p>Leadership sees what is taught and what students learn.</p></div>
+         <div class="item"><span class="idx">02</span><h3>Teacher</h3><p>Time saved, with full control of every lesson.</p></div>
+         <div class="item"><span class="idx">03</span><h3>Student</h3><p>Interactive lessons on the phone they already have.</p></div>
+         <div class="item"><span class="idx">04</span><h3>Parent</h3><p>Their child's progress, in one place.</p></div>
+       </div>
+     </div>` },
+   { nav:'How it works', html:`
+     <div class="inner">
+       <div class="kicker reveal" style="--d:0">How it works</div>
+       <h2 class="reveal" style="--d:1">From an idea to a lesson in three steps.</h2>
+       <div class="grid g3 steps reveal" style="--d:2">
+         <svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><path class="path" d="M0 5 H100" style="--len:120"/></svg>
+         <div class="item"><div class="step-n">1</div><h3 style="margin-top:14px">Type the topic</h3><p>Or upload your own material.</p></div>
+         <div class="item"><div class="step-n">2</div><h3 style="margin-top:14px">The platform builds it</h3><p>Text, images, audio, 3D models, simulations and quizzes.</p></div>
+         <div class="item"><div class="step-n">3</div><h3 style="margin-top:14px">The teacher edits</h3><p>Approves and publishes. Nothing is published until the teacher checks it.</p></div>
+       </div>
+     </div>` },
+   { nav:'Who it serves', html:`
+     <div class="inner">
+       <div class="kicker reveal" style="--d:0">Who it serves</div>
+       <h2 class="reveal" style="--d:1">Everyone in the school, on one platform.</h2>
+       <div class="grid g4 reveal" style="--d:2">
+         <div class="item"><span class="idx">01</span><h3>Teachers</h3><p>Lessons that fit any curriculum the school follows, in the teacher's own language.</p></div>
+         <div class="item"><span class="idx">02</span><h3>Students</h3><p>Interactive practice, homework and immediate feedback.</p></div>
+         <div class="item"><span class="idx">03</span><h3>Parents</h3><p>Their own child only: marks, homework, attendance and timetable.</p></div>
+         <div class="item"><span class="idx">04</span><h3>School</h3><p>Consistent quality across teachers, and visibility of what is taught.</p></div>
+       </div>
+     </div>` },
+   { nav:'Teachers', html:`
+     <div class="inner">
+       <div class="kicker reveal" style="--d:0">For teachers</div>
+       <h2 class="reveal" style="--d:1">More time for teaching, with full control of each lesson.</h2>
+       <div class="grid g2 reveal" style="--d:2">
+         <div class="item"><span class="idx">01</span><h3>Start from a topic</h3><p>Lessons appear in minutes, ready to edit.</p></div>
+         <div class="item"><span class="idx">02</span><h3>Start from your own material</h3><p>Upload existing notes or a worksheet and turn them into an interactive lesson.</p></div>
+         <div class="item"><span class="idx">03</span><h3>Quiz from a photo</h3><p>A worksheet becomes an editable quiz, checked by the teacher before use.</p></div>
+         <div class="item"><span class="idx">04</span><h3>Use the school's textbooks</h3><p>The school's own textbooks are available in one click.</p></div>
+       </div>
+     </div>` },
+   { nav:'Students', html:`
+     <div class="inner">
+       <div class="kicker reveal" style="--d:0">For students</div>
+       <h2 class="reveal" style="--d:1">Interactive lessons, not only reading.</h2>
+       <div class="grid g3 reveal" style="--d:2">
+         <div class="item"><span class="idx">01</span><h3>Interactive</h3><p>3D models, augmented reality and live simulations, with no headset needed.</p></div>
+         <div class="item"><span class="idx">02</span><h3>Practice anywhere</h3><p>Practice and homework on the phone they already have.</p></div>
+         <div class="item"><span class="idx">03</span><h3>Immediate feedback</h3><p>They see where they stand straight away.</p></div>
+       </div>
+     </div>` },
+   { nav:'Parents', html:`
+     <div class="inner">
+       <div class="kicker reveal" style="--d:0">For parents</div>
+       <h2 class="reveal" style="--d:1">Their child's progress, in one place.</h2>
+       <div class="grid g4 reveal" style="--d:2">
+         <div class="item"><span class="idx">01</span><h3>Marks</h3></div>
+         <div class="item"><span class="idx">02</span><h3>Homework</h3></div>
+         <div class="item"><span class="idx">03</span><h3>Attendance</h3></div>
+         <div class="item"><span class="idx">04</span><h3>Timetable</h3></div>
+       </div>
+       <p class="small reveal" style="--d:3">Each parent sees only their own child.</p>
+     </div>` },
+   { nav:'The school offer', html:`
+     <div class="inner">
+       <div class="kicker reveal" style="--d:0">The school offer</div>
+       <h2 class="reveal" style="--d:1">The school onboards its teachers, IT and curriculum to AULA.</h2>
+       <div class="grid g2 reveal" style="--d:2">
+         <div class="item"><span class="idx">A</span><h3>The school</h3><p>Onboards teachers, IT and curriculum, and gets the full platform and its reporting.</p></div>
+         <div class="item"><span class="idx">B</span><h3>The parents</h3><p>Pay a yearly fee per enrolled student, so each child gets the full set of benefits.</p></div>
+       </div>
+       <p class="small reveal" style="--d:3">Commercial terms are set out in a private proposal.</p>
+     </div>` },
+   { nav:'Reporting and analytics', html:`
+     <div class="inner">
+       <div class="kicker reveal" style="--d:0">Reporting and analytics</div>
+       <h2 class="reveal" style="--d:1">A clear view of what is taught, what students learn, and where teacher time goes.</h2>
+       <div class="chart reveal" style="--d:2" aria-hidden="true">
+         <div class="head"><span>Lessons published, by term</span><span>Illustrative sample, not real school data</span></div>
+         <div class="bars">
+           <i style="--h:42%"></i><i style="--h:55%"></i><i style="--h:48%"></i><i style="--h:70%" class="hi"></i>
+           <i style="--h:62%"></i><i style="--h:80%"></i><i style="--h:74%"></i><i style="--h:90%" class="hi"></i>
+         </div>
+       </div>
+       <div class="grid g3 reveal" style="--d:3">
+         <div class="item"><span class="idx">01</span><h3>Principal dashboard</h3><p>Lessons planned against lessons published, by class and teacher.</p></div>
+         <div class="item"><span class="idx">02</span><h3>Curriculum coverage</h3><p>Which topics are taught, and where the gaps are.</p></div>
+         <div class="item"><span class="idx">03</span><h3>Teacher time</h3><p>Preparation hours, tracked per teacher and per term.</p></div>
+         <div class="item"><span class="idx">04</span><h3>Student engagement</h3><p>Time on lesson, completion, quiz results and early flags.</p></div>
+         <div class="item"><span class="idx">05</span><h3>Board report</h3><p>A monthly report, ready to download and share.</p></div>
+         <div class="item"><span class="idx">06</span><h3>Data export</h3><p>Reports can move into the school's own tools.</p></div>
+       </div>
+     </div>` },
+   { nav:'Data and trust', html:`
+     <div class="inner">
+       <div class="kicker reveal" style="--d:0">Data and trust</div>
+       <h2 class="reveal" style="--d:1">Student data stays the school's.</h2>
+       <div class="grid g2 reveal" style="--d:2">
+         <div class="item"><span class="idx">01</span><h3>Hosted, nothing to install</h3><p>Each school is isolated, with its own branding and domain.</p></div>
+         <div class="item"><span class="idx">02</span><h3>Never sold</h3><p>Never sold, and never used to train public models.</p></div>
+       </div>
+       <p class="small reveal" style="--d:3">Approved by the UAE Ministry of Education. Data residency options are set out in the architecture document.</p>
+     </div>` },
+   { nav:'Numbers', html:`
+     <div class="inner">
+       <div class="kicker reveal" style="--d:0">In numbers</div>
+       <h2 class="reveal" style="--d:1">Already in use.</h2>
+       <div class="grid g4 reveal" style="--d:2">
+         <div><div class="figure"><span class="count" data-to="9000">9,000</span>+</div><div class="figure-label">students</div></div>
+         <div><div class="figure"><span class="count" data-to="10">10</span>+</div><div class="figure-label">schools</div></div>
+         <div><div class="figure"><span class="count" data-to="50">50</span>+</div><div class="figure-label">teachers</div></div>
+         <div><div class="figure"><span class="count" data-to="25000">25,000</span>+</div><div class="figure-label">interactive sessions</div></div>
+       </div>
+     </div>` },
+   { nav:'From signature to first lesson', html:`
+     <div class="inner">
+       <div class="kicker reveal" style="--d:0">Getting started</div>
+       <h2 class="reveal" style="--d:1">From signature to first lesson taught, in about two weeks.</h2>
+       <div class="grid g4 reveal" style="--d:2">
+         <div class="item"><div class="step-n">1</div><h3 style="margin-top:12px">Account setup</h3></div>
+         <div class="item"><div class="step-n">2</div><h3 style="margin-top:12px">Data import</h3></div>
+         <div class="item"><div class="step-n">3</div><h3 style="margin-top:12px">Teacher training</h3></div>
+         <div class="item"><div class="step-n">4</div><h3 style="margin-top:12px">First lessons live</h3></div>
+       </div>
+     </div>` },
+   { nav:'Next step', html:`
+     <div class="inner">
+       <div class="kicker reveal" style="--d:0">Next step</div>
+       <h2 class="reveal" style="--d:1">Anyone can teach a full interactive lesson in twenty minutes.</h2>
+       <p class="lead reveal" style="--d:2">Let's set up a time to show you how it works in your school.</p>
+       <p class="small reveal" style="--d:3">info@reeducate.app · reeducate.app</p>
+     </div>` }
+  ]
+},
+ar: {
+  dir:'rtl', fontLang:'ar',
+  ui:{ index:'الفهرس', save:'حفظ كملف PDF', lang:'English', prev:'السابق', next:'التالي', close:'إغلاق',
+       keys:'← → للتنقل بين الشرائح<br>I لفتح الفهرس · Esc للإغلاق<br>اسحب على الشاشات اللمسية' },
+  slides:[
+   { nav:'العنوان', html:`
+     <div class="inner">
+       <div class="kicker reveal" style="--d:0">منصة المدرسة</div>
+       <h1 class="reveal" style="--d:1">AULA</h1>
+       <p class="lead reveal" style="--d:2;margin-top:26px">منصة واحدة للمدرسة كلها: الدروس والمعلمون والطلاب وأولياء الأمور والإدارة، تعمل جميعها من المادة نفسها.</p>
+     </div>` },
+   { nav:'المشكلة', html:`
+     <div class="inner">
+       <div class="kicker reveal" style="--d:0">المشكلة</div>
+       <h2 class="reveal" style="--d:1">إنشاء درس تفاعلي واحد من الصفر يستغرق من المعلم 3–4 ساعات.</h2>
+       <p class="reveal" style="--d:2">لأن ذلك يستغرق وقتًا طويلًا، لا تُنشأ معظم الدروس أبدًا. تشتري المدرسة منصة تعلم، فتبقى فارغة.</p>
+       <div class="compare reveal" style="--d:3">
+         <div class="bar-row"><div><div class="lbl">يدويًا</div><span class="val">3–4 ساعات</span></div><div class="track"><div class="fill" style="--w:88%"></div></div></div>
+         <div class="bar-row"><div><div class="lbl">مع AULA</div><span class="val">20 دقيقة</span></div><div class="track"><div class="fill accent" style="--w:9%"></div></div></div>
+       </div>
+       <p class="small">الأرقام من موادنا الخاصة. الأشرطة تُظهر حجم الفرق، وليست قياسًا دقيقًا للوقت.</p>
+     </div>` },
+   { nav:'النتيجة', html:`
+     <div class="inner">
+       <div class="kicker reveal" style="--d:0">النتيجة</div>
+       <h2 class="reveal" style="--d:1">مع AULA، يستطيع أي معلم إنشاء درس تفاعلي كامل في عشرين دقيقة.</h2>
+       <div class="builder reveal" style="--d:2" aria-hidden="true">
+         <div class="bar"><span>الموضوع</span><span id="bTime">00:00</span></div>
+         <div class="topic"><span id="typed"></span><span class="caret"></span></div>
+         <div class="chips" id="chips">
+           <span class="chip">شرح</span><span class="chip">صور</span><span class="chip">صوت</span>
+           <span class="chip">اختبار</span><span class="chip">نموذج ثلاثي الأبعاد</span><span class="chip">محاكاة حية</span>
+         </div>
+         <div class="done" id="bDone">تم بناء الدرس في 20 دقيقة</div>
+       </div>
+       <p class="reveal" style="--d:3;margin-top:26px">المنصة نفسها تخدم المدرسة كلها.</p>
+       <div class="grid g4 reveal" style="--d:4">
+         <div class="item"><span class="idx">01</span><h3>الإدارة</h3><p>ترى الإدارة ما يُدرَّس، وما يتعلمه الطلاب.</p></div>
+         <div class="item"><span class="idx">02</span><h3>المعلم</h3><p>وقت موفَّر، مع تحكم كامل في كل درس.</p></div>
+         <div class="item"><span class="idx">03</span><h3>الطالب</h3><p>دروس تفاعلية على الهاتف الذي يملكه بالفعل.</p></div>
+         <div class="item"><span class="idx">04</span><h3>ولي الأمر</h3><p>يتابع تقدم ابنه في مكان واحد.</p></div>
+       </div>
+     </div>` },
+   { nav:'كيف يعمل', html:`
+     <div class="inner">
+       <div class="kicker reveal" style="--d:0">كيف يعمل</div>
+       <h2 class="reveal" style="--d:1">من الفكرة إلى الدرس في ثلاث خطوات.</h2>
+       <div class="grid g3 steps reveal" style="--d:2">
+         <svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><path class="path" d="M0 5 H100" style="--len:120"/></svg>
+         <div class="item"><div class="step-n">1</div><h3 style="margin-top:14px">اكتب الموضوع</h3><p>أو ارفع موادك الخاصة.</p></div>
+         <div class="item"><div class="step-n">2</div><h3 style="margin-top:14px">المنصة تبني الدرس</h3><p>نص وصور وصوت ونماذج ثلاثية الأبعاد ومحاكاة واختبارات.</p></div>
+         <div class="item"><div class="step-n">3</div><h3 style="margin-top:14px">المعلم يحرر</h3><p>يراجع المعلم الدرس ويعتمده وينشره. لا يُنشر شيء قبل أن يتحقق منه المعلم.</p></div>
+       </div>
+     </div>` },
+   { nav:'لمن', html:`
+     <div class="inner">
+       <div class="kicker reveal" style="--d:0">لمن</div>
+       <h2 class="reveal" style="--d:1">كل أفراد المدرسة، على منصة واحدة.</h2>
+       <div class="grid g4 reveal" style="--d:2">
+         <div class="item"><span class="idx">01</span><h3>المعلمون</h3><p>دروس تناسب أي منهج تتبعه المدرسة، وبلغة المعلم نفسه.</p></div>
+         <div class="item"><span class="idx">02</span><h3>الطلاب</h3><p>تدريب تفاعلي، وواجبات، وتغذية راجعة فورية.</p></div>
+         <div class="item"><span class="idx">03</span><h3>أولياء الأمور</h3><p>ابنهم وحده: الدرجات والواجبات والحضور والجدول.</p></div>
+         <div class="item"><span class="idx">04</span><h3>المدرسة</h3><p>جودة متسقة بين المعلمين، ووضوح لما يُدرَّس.</p></div>
+       </div>
+     </div>` },
+   { nav:'للمعلمين', html:`
+     <div class="inner">
+       <div class="kicker reveal" style="--d:0">للمعلمين</div>
+       <h2 class="reveal" style="--d:1">وقت أكبر للتدريس، مع تحكم كامل في كل درس.</h2>
+       <div class="grid g2 reveal" style="--d:2">
+         <div class="item"><span class="idx">01</span><h3>ابدأ من موضوع</h3><p>تظهر الدروس خلال دقائق، جاهزة للتعديل.</p></div>
+         <div class="item"><span class="idx">02</span><h3>ابدأ من موادك</h3><p>ارفع ملاحظاتك أو ورقة العمل الحالية، وحوّلها إلى درس تفاعلي.</p></div>
+         <div class="item"><span class="idx">03</span><h3>اختبار من صورة</h3><p>تتحول ورقة العمل إلى اختبار قابل للتعديل، يراجعه المعلم قبل استخدامه.</p></div>
+         <div class="item"><span class="idx">04</span><h3>استخدم كتب المدرسة</h3><p>الكتب المدرسية متاحة بنقرة واحدة.</p></div>
+       </div>
+     </div>` },
+   { nav:'للطلاب', html:`
+     <div class="inner">
+       <div class="kicker reveal" style="--d:0">للطلاب</div>
+       <h2 class="reveal" style="--d:1">دروس تفاعلية، لا قراءة فقط.</h2>
+       <div class="grid g3 reveal" style="--d:2">
+         <div class="item"><span class="idx">01</span><h3>تفاعلي</h3><p>نماذج ثلاثية الأبعاد وواقع معزز ومحاكاة حية، دون الحاجة إلى نظارة.</p></div>
+         <div class="item"><span class="idx">02</span><h3>تدرّب في أي مكان</h3><p>تدريب وواجبات على الهاتف الذي يملكه الطالب بالفعل.</p></div>
+         <div class="item"><span class="idx">03</span><h3>تغذية راجعة فورية</h3><p>يعرف الطالب موقعه من التقدم فورًا.</p></div>
+       </div>
+     </div>` },
+   { nav:'لأولياء الأمور', html:`
+     <div class="inner">
+       <div class="kicker reveal" style="--d:0">لأولياء الأمور</div>
+       <h2 class="reveal" style="--d:1">تقدم ابنك في مكان واحد.</h2>
+       <div class="grid g4 reveal" style="--d:2">
+         <div class="item"><span class="idx">01</span><h3>الدرجات</h3></div>
+         <div class="item"><span class="idx">02</span><h3>الواجبات</h3></div>
+         <div class="item"><span class="idx">03</span><h3>الحضور</h3></div>
+         <div class="item"><span class="idx">04</span><h3>الجدول</h3></div>
+       </div>
+       <p class="small reveal" style="--d:3">يرى كل ولي أمر ابنه وحده.</p>
+     </div>` },
+   { nav:'عرض المدرسة', html:`
+     <div class="inner">
+       <div class="kicker reveal" style="--d:0">عرض المدرسة</div>
+       <h2 class="reveal" style="--d:1">تنضم المدرسة بمعلميها وتقنيتها ومنهجها إلى AULA.</h2>
+       <div class="grid g2 reveal" style="--d:2">
+         <div class="item"><span class="idx">A</span><h3>المدرسة</h3><p>تُدخل معلميها وتقنية المعلومات والمنهج، وتحصل على المنصة كاملة وتقاريرها.</p></div>
+         <div class="item"><span class="idx">B</span><h3>أولياء الأمور</h3><p>يدفعون رسومًا سنوية عن كل طالب مسجَّل، فيحصل كل طفل على المزايا كاملة.</p></div>
+       </div>
+       <p class="small reveal" style="--d:3">تفاصيل الشروط التجارية واردة في عرض خاص.</p>
+     </div>` },
+   { nav:'التقارير والتحليلات', html:`
+     <div class="inner">
+       <div class="kicker reveal" style="--d:0">التقارير والتحليلات</div>
+       <h2 class="reveal" style="--d:1">رؤية واضحة لما يُدرَّس، وما يتعلمه الطلاب، وأين يذهب وقت المعلم.</h2>
+       <div class="chart reveal" style="--d:2" aria-hidden="true">
+         <div class="head"><span>الدروس المنشورة، حسب الفصل</span><span>عينة توضيحية، ليست بيانات مدرسة حقيقية</span></div>
+         <div class="bars">
+           <i style="--h:42%"></i><i style="--h:55%"></i><i style="--h:48%"></i><i style="--h:70%" class="hi"></i>
+           <i style="--h:62%"></i><i style="--h:80%"></i><i style="--h:74%"></i><i style="--h:90%" class="hi"></i>
+         </div>
+       </div>
+       <div class="grid g3 reveal" style="--d:3">
+         <div class="item"><span class="idx">01</span><h3>لوحة الإدارة</h3><p>الدروس المخططة مقابل الدروس المنشورة، حسب الصف والمعلم.</p></div>
+         <div class="item"><span class="idx">02</span><h3>تغطية المنهج</h3><p>المواضيع التي تُدرَّس، وأين توجد الفجوات.</p></div>
+         <div class="item"><span class="idx">03</span><h3>وقت المعلم</h3><p>ساعات التحضير، مُتتبَّعة لكل معلم ولكل فصل دراسي.</p></div>
+         <div class="item"><span class="idx">04</span><h3>تفاعل الطلاب</h3><p>الوقت على الدرس، والإنجاز، ونتائج الاختبارات، والتنبيهات المبكرة.</p></div>
+         <div class="item"><span class="idx">05</span><h3>تقرير مجلس الإدارة</h3><p>تقرير شهري جاهز للتنزيل والمشاركة.</p></div>
+         <div class="item"><span class="idx">06</span><h3>تصدير البيانات</h3><p>يمكن نقل التقارير إلى الأدوات الخاصة بالمدرسة.</p></div>
+       </div>
+     </div>` },
+   { nav:'البيانات والثقة', html:`
+     <div class="inner">
+       <div class="kicker reveal" style="--d:0">البيانات والثقة</div>
+       <h2 class="reveal" style="--d:1">بيانات الطلاب تبقى ملكًا للمدرسة.</h2>
+       <div class="grid g2 reveal" style="--d:2">
+         <div class="item"><span class="idx">01</span><h3>مستضاف، دون تثبيت</h3><p>كل مدرسة معزولة، بهويتها ونطاقها الخاص.</p></div>
+         <div class="item"><span class="idx">02</span><h3>لا تُباع أبدًا</h3><p>لا تُباع البيانات أبدًا، ولا تُستخدم لتدريب النماذج العامة.</p></div>
+       </div>
+       <p class="small reveal" style="--d:3">معتمدة من وزارة التربية والتعليم في الإمارات. خيارات مكان تخزين البيانات واردة في وثيقة البنية.</p>
+     </div>` },
+   { nav:'بالأرقام', html:`
+     <div class="inner">
+       <div class="kicker reveal" style="--d:0">بالأرقام</div>
+       <h2 class="reveal" style="--d:1">مستخدَمة بالفعل.</h2>
+       <div class="grid g4 reveal" style="--d:2">
+         <div><div class="figure"><span class="count" data-to="9000">9,000</span>+</div><div class="figure-label">طالب</div></div>
+         <div><div class="figure"><span class="count" data-to="10">10</span>+</div><div class="figure-label">مدرسة</div></div>
+         <div><div class="figure"><span class="count" data-to="50">50</span>+</div><div class="figure-label">معلم</div></div>
+         <div><div class="figure"><span class="count" data-to="25000">25,000</span>+</div><div class="figure-label">جلسة تفاعلية</div></div>
+       </div>
+     </div>` },
+   { nav:'من التوقيع إلى أول درس', html:`
+     <div class="inner">
+       <div class="kicker reveal" style="--d:0">البدء</div>
+       <h2 class="reveal" style="--d:1">من التوقيع إلى أول درس يُدرَّس، خلال أسبوعين تقريبًا.</h2>
+       <div class="grid g4 reveal" style="--d:2">
+         <div class="item"><div class="step-n">1</div><h3 style="margin-top:12px">إعداد الحساب</h3></div>
+         <div class="item"><div class="step-n">2</div><h3 style="margin-top:12px">استيراد البيانات</h3></div>
+         <div class="item"><div class="step-n">3</div><h3 style="margin-top:12px">تدريب المعلمين</h3></div>
+         <div class="item"><div class="step-n">4</div><h3 style="margin-top:12px">بدء الدروس الأولى</h3></div>
+       </div>
+     </div>` },
+   { nav:'الخطوة التالية', html:`
+     <div class="inner">
+       <div class="kicker reveal" style="--d:0">الخطوة التالية</div>
+       <h2 class="reveal" style="--d:1">أي معلم يستطيع إنشاء درس تفاعلي كامل في عشرين دقيقة.</h2>
+       <p class="lead reveal" style="--d:2">لنحدد موعدًا لنعرض لكم كيف تعمل المنصة في مدرستكم.</p>
+       <p class="small reveal" style="--d:3">info@reeducate.app · reeducate.app</p>
+     </div>` }
+  ]
+}
+};
+
+/* ---------- Engine ---------- */
+let lang = (new URLSearchParams(location.search).get('lang') === 'ar') ? 'ar' : 'en';
+let current = 0;
+const stage = document.getElementById('stage');
+const $ = id => document.getElementById(id);
+
+function build(){
+  const L = DATA[lang];
+  document.documentElement.lang = L.fontLang;
+  document.documentElement.dir = L.dir;
+  document.title = lang === 'ar' ? 'AULA: منصة المدرسة' : 'AULA: The school platform';
+  $('langBtn').textContent = L.ui.lang;
+  $('openIndex').textContent = L.ui.index;
+  $('indexTitle').textContent = L.ui.index;
+  $('closeIndex').textContent = L.ui.close;
+  $('printBtn').textContent = L.ui.save;
+  $('prev').setAttribute('aria-label', L.ui.prev);
+  $('next').setAttribute('aria-label', L.ui.next);
+  $('keys').innerHTML = L.ui.keys;
+
+  stage.innerHTML = '';
+  L.slides.forEach((s, i) => {
+    const sec = document.createElement('section');
+    sec.className = 'slide';
+    sec.setAttribute('aria-label', (i + 1) + ' / ' + L.slides.length + ': ' + s.nav);
+    sec.innerHTML = s.html;
+    stage.appendChild(sec);
+  });
+
+  const list = $('indexList');
+  list.innerHTML = '';
+  L.slides.forEach((s, i) => {
+    const li = document.createElement('li');
+    const b = document.createElement('button');
+    b.innerHTML = '<span class="n">' + String(i + 1).padStart(2, '0') + '</span><span>' + s.nav + '</span>';
+    b.addEventListener('click', () => { go(i); closeIndex(); });
+    li.appendChild(b);
+    list.appendChild(li);
+  });
+}
+
+function countUp(el){
+  const to = parseInt(el.dataset.to, 10);
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { el.textContent = to.toLocaleString('en-US'); return; }
+  const start = performance.now(), dur = 1400;
+  const step = now => {
+    const t = Math.min(1, (now - start) / dur);
+    const eased = 1 - Math.pow(1 - t, 3);
+    el.textContent = Math.round(to * eased).toLocaleString('en-US');
+    if (t < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+function runBuilder(sec){
+  const typed = sec.querySelector('#typed');
+  if (!typed) return;
+  const topic = lang === 'ar' ? 'التمثيل الضوئي' : 'Photosynthesis';
+  const chips = sec.querySelectorAll('.chip');
+  const time = sec.querySelector('#bTime');
+  const done = sec.querySelector('#bDone');
+  let timers = [];
+  typed.textContent = '';
+  chips.forEach(c => c.classList.remove('on'));
+  done.classList.remove('on');
+  time.textContent = '00:00';
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    typed.textContent = topic; chips.forEach(c => c.classList.add('on')); time.textContent = '20:00'; done.classList.add('on'); return;
+  }
+  [...topic].forEach((ch, i) => timers.push(setTimeout(() => typed.textContent = topic.slice(0, i + 1), 500 + i * 70)));
+  const base = 500 + topic.length * 70 + 400;
+  chips.forEach((c, i) => timers.push(setTimeout(() => c.classList.add('on'), base + i * 420)));
+  const total = 20 * 60, startT = performance.now(), dur = base + chips.length * 420 + 800;
+  const tick = now => {
+    const t = Math.min(1, (now - startT) / dur);
+    const sec2 = Math.round(total * t);
+    time.textContent = String(Math.floor(sec2 / 60)).padStart(2, '0') + ':' + String(sec2 % 60).padStart(2, '0');
+    if (t < 1 && sec.classList.contains('active')) requestAnimationFrame(tick); else if (t >= 1) { time.textContent = '20:00'; }
+  };
+  requestAnimationFrame(tick);
+  timers.push(setTimeout(() => done.classList.add('on'), dur));
+  sec._timers = timers;
+}
+
+function clearTimers(sec){ (sec._timers || []).forEach(clearTimeout); sec._timers = []; }
+
+function render(){
+  const sections = [...stage.querySelectorAll('.slide')];
+  const flip = lang === 'ar' ? -1 : 1; // Arabic reads right to left, so motion mirrors
+  sections.forEach((s, i) => {
+    if (i === current) {
+      clearTimeout(s._outT);
+      s.classList.remove('leaving');
+      if (!s.classList.contains('active')) {
+        s.style.setProperty('--sx', lastDir * flip);
+        s.classList.add('active', 'entering');
+        clearTimeout(s._inT);
+        s._inT = setTimeout(() => s.classList.remove('entering'), 1100);
+      }
+      s.querySelectorAll('.count').forEach(countUp);
+      runBuilder(s);
+    } else if (s.classList.contains('active') && !s.classList.contains('leaving')) {
+      clearTimers(s);
+      s.classList.remove('entering');
+      s.style.setProperty('--sx', lastDir * flip);
+      s.classList.add('leaving');
+      s._outT = setTimeout(() => s.classList.remove('active', 'leaving'), 460);
+    }
+  });
+  stage.classList.remove('sweep'); void stage.offsetWidth; stage.classList.add('sweep');
+  const L = DATA[lang];
+  $('counter').textContent = (current + 1) + ' / ' + L.slides.length;
+  $('prev').disabled = current === 0;
+  $('next').disabled = current === L.slides.length - 1;
+  $('bar').style.width = ((current + 1) / L.slides.length * 100) + '%';
+  document.querySelectorAll('#indexList button').forEach((b, i) => b.classList.toggle('current', i === current));
+  history.replaceState(null, '', '#' + (current + 1) + (lang === 'ar' ? '' : '') + (location.search ? '' : ''));
+  fitActive();
+}
+
+/* Desktop: if a slide is taller than the window, scale it down to fit so nothing needs scrolling */
+function fitActive(){
+  const s = stage.querySelector('.slide.active:not(.leaving)');
+  if (!s) return;
+  const inner = s.querySelector('.inner');
+  if (!inner) return;
+  inner.style.transform = '';
+  if (!matchMedia('(min-width:721px)').matches) return;
+  const cs = getComputedStyle(s);
+  const avail = s.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+  const need = inner.offsetHeight;
+  if (need > avail) {
+    inner.style.transformOrigin = 'top center';
+    inner.style.transform = 'scale(' + Math.max(0.5, avail / need).toFixed(3) + ')';
+  }
+}
+window.addEventListener('resize', fitActive);
+
+let lastDir = 1;
+function go(i){
+  const n = DATA[lang].slides.length;
+  const target = Math.max(0, Math.min(n - 1, i));
+  if (target !== current) lastDir = target > current ? 1 : -1;
+  current = target;
+  render();
+}
+const forward = () => go(current + 1);
+const back = () => go(current - 1);
+function step(dir){ // dir: +1 forward, -1 back; mirrored in Arabic so the arrow keys follow reading direction
+  (dir > 0 ? forward : back)();
+}
+
+function openIndex(){ $('index').classList.add('open'); $('scrim').classList.add('open'); $('openIndex').setAttribute('aria-expanded','true'); const c = document.querySelector('#indexList .current'); if (c) c.focus(); }
+function closeIndex(){ $('index').classList.remove('open'); $('scrim').classList.remove('open'); $('openIndex').setAttribute('aria-expanded','false'); }
+
+function setLang(next){
+  const hash = current + 1;
+  lang = next;
+  const url = new URL(location.href);
+  url.searchParams.set('lang', next);
+  url.hash = hash;
+  history.replaceState(null, '', url);
+  build();
+  current = Math.min(hash - 1, DATA[lang].slides.length - 1);
+  stage.querySelectorAll('.slide').forEach(s => s.classList.remove('active'));
+  render();
+}
+
+/* ---------- Wiring ---------- */
+$('prev').addEventListener('click', () => step(-1));
+$('next').addEventListener('click', () => step(1));
+$('openIndex').addEventListener('click', openIndex);
+$('closeIndex').addEventListener('click', closeIndex);
+$('scrim').addEventListener('click', closeIndex);
+$('printBtn').addEventListener('click', () => window.print());
+$('langBtn').addEventListener('click', () => setLang(lang === 'ar' ? 'en' : 'ar'));
+
+document.addEventListener('keydown', e => {
+  if (e.target.matches('input, textarea')) return;
+  if (e.key === 'Escape') { closeIndex(); return; }
+  if ($('index').classList.contains('open')) return;
+  const rtl = lang === 'ar';
+  if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); step(rtl && e.key === 'ArrowRight' ? -1 : 1); }
+  else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); step(rtl && e.key === 'ArrowLeft' ? 1 : -1); }
+  else if (e.key === 'Home') go(0);
+  else if (e.key === 'End') go(DATA[lang].slides.length - 1);
+  else if (e.key.toLowerCase() === 'i') openIndex();
+});
+
+let touchX = null, touchY = null;
+stage.addEventListener('touchstart', e => { touchX = e.touches[0].clientX; touchY = e.touches[0].clientY; }, { passive: true });
+stage.addEventListener('touchend', e => {
+  if (touchX === null) return;
+  const dx = e.changedTouches[0].clientX - touchX;
+  const dy = e.changedTouches[0].clientY - touchY;
+  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+    const forwardSwipe = dx < 0; // forward is always leftwards, matching the arrows
+    step(forwardSwipe ? 1 : -1);
+  }
+  touchX = null;
+}, { passive: true });
+
+window.addEventListener('hashchange', () => {
+  const n = parseInt(location.hash.slice(1), 10);
+  if (!isNaN(n)) go(n - 1);
+});
+
+/* Cursor spotlight on fine pointers only */
+if (matchMedia('(pointer:fine)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  document.addEventListener('pointermove', e => {
+    document.documentElement.style.setProperty('--mx', e.clientX + 'px');
+    document.documentElement.style.setProperty('--my', e.clientY + 'px');
+  }, { passive: true });
+}
+
+build();
+const startN = parseInt(location.hash.slice(1), 10);
+current = !isNaN(startN) && startN >= 1 && startN <= DATA[lang].slides.length ? startN - 1 : 0;
+render();
+</script>
+</body>
+</html>
